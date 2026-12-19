@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bojxona — Hujjat tahlili AI</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    color: #333;
+    padding: 20px;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+  h1 {
+    color: white;
+    text-align: center;
+    font-size: 2rem;
+    margin-bottom: 8px;
+    text-shadow: 0 2px 4px rgba(0,0,0,.2);
+  }
+  .subtitle {
+    color: rgba(255,255,255,.9);
+    text-align: center;
+    margin-bottom: 30px;
+    font-size: 0.95rem;
+  }
+  .card {
+    background: white;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.15);
+    margin-bottom: 20px;
+  }
+  .upload-area {
+    border: 3px dashed #ccc;
+    border-radius: 10px;
+    padding: 50px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    background: #fafafa;
+  }
+  .upload-area:hover, .upload-area.dragover {
+    border-color: #667eea;
+    background: #f0f4ff;
+  }
+  .upload-icon { font-size: 48px; margin-bottom: 12px; }
+  .upload-text { font-size: 16px; color: #666; margin-bottom: 6px; }
+  .upload-hint { font-size: 13px; color: #999; }
+  .file-input { display: none; }
+  .controls {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  select, button {
+    padding: 10px 16px;
+    border-radius: 6px;
+    border: 1px solid #ddd;
+    font-size: 14px;
+    cursor: pointer;
+    background: white;
+  }
+  button {
+    background: #667eea;
+    color: white;
+    border: none;
+    font-weight: 600;
+    transition: background .2s;
+  }
+  button:hover:not(:disabled) { background: #5568d3; }
+  button:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+  }
+  button.secondary {
+    background: #e0e0e0;
+    color: #333;
+  }
+  button.secondary:hover { background: #d0d0d0; }
+
+  .file-list {
+    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .file-chip {
+    background: #f0f4ff;
+    color: #4a5fd8;
+    padding: 6px 12px;
+    border-radius: 16px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .file-chip .remove {
+    cursor: pointer;
+    color: #999;
+    font-weight: bold;
+  }
+  .file-chip .remove:hover { color: #e74c3c; }
+
+  .progress-card {
+    display: none;
+  }
+  .progress-card.active { display: block; }
+  .progress-bar-bg {
+    width: 100%;
+    height: 12px;
+    background: #f0f0f0;
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 12px 0;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    border-radius: 6px;
+    transition: width .3s ease;
+    width: 0%;
+  }
+  .progress-text {
+    font-size: 14px;
+    color: #555;
+    margin-bottom: 4px;
+  }
+  .progress-percent {
+    font-weight: 600;
+    color: #667eea;
+  }
+  .event-log {
+    max-height: 200px;
+    overflow-y: auto;
+    background: #fafafa;
+    border-radius: 6px;
+    padding: 12px;
+    font-family: 'Monaco', 'Menlo', monospace;
+    font-size: 12px;
+    margin-top: 12px;
+  }
+  .event-log .event { padding: 4px 0; color: #555; }
+  .event-log .event.success { color: #16a34a; }
+  .event-log .event.error { color: #dc2626; }
+  .event-log .event.info { color: #2563eb; }
+
+  .result-card { display: none; }
+  .result-card.active { display: block; }
+  .result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .result-title { font-size: 18px; font-weight: 600; }
+  .result-meta {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .meta-badge {
+    background: #f0f4ff;
+    color: #4a5fd8;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .meta-badge.success { background: #d1fae5; color: #065f46; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; border-bottom: 2px solid #f0f0f0; }
+  .tab {
+    padding: 10px 16px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    color: #666;
+    font-weight: 500;
+  }
+  .tab.active {
+    color: #667eea;
+    border-bottom-color: #667eea;
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .field {
+    background: #fafafa;
+    border-radius: 8px;
+    padding: 10px 12px;
+    border-left: 3px solid #667eea;
+  }
+  .field-label {
+    font-size: 11px;
+    color: #888;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .field-value {
+    font-size: 14px;
+    color: #222;
+    word-break: break-word;
+    line-height: 1.4;
+  }
+  .field-value .original {
+    font-size: 11px;
+    color: #888;
+    font-style: italic;
+    display: block;
+    margin-top: 2px;
+  }
+  .field-empty { color: #ccc; font-style: italic; }
+  .section { margin-bottom: 24px; }
+  .section h3 {
+    margin-bottom: 12px;
+    color: #444;
+    font-size: 15px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  .json-view {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px;
+    border-radius: 8px;
+    font-family: 'Monaco', 'Menlo', monospace;
+    font-size: 12px;
+    overflow-x: auto;
+    max-height: 600px;
+    overflow-y: auto;
+    line-height: 1.5;
+  }
+  .json-view .key { color: #9cdcfe; }
+  .json-view .string { color: #ce9178; }
+  .json-view .number { color: #b5cea8; }
+  .json-view .boolean { color: #569cd6; }
+  .json-view .null { color: #569cd6; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  th {
+    background: #fafafa;
+    font-weight: 600;
+    color: #555;
+    font-size: 12px;
+    text-transform: uppercase;
+  }
+  tr:hover td { background: #fafafa; }
+
+  .raw-text {
+    background: #fafafa;
+    padding: 16px;
+    border-radius: 8px;
+    font-family: 'Monaco', 'Menlo', monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+    line-height: 1.6;
+    max-height: 400px;
+    overflow-y: auto;
+    color: #444;
+  }
+
+  .copy-btn {
+    background: #4a5fd8;
+    color: white;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+    border: none;
+    margin-left: 8px;
+  }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 1.4rem; }
+    .upload-area { padding: 30px 15px; }
+    .upload-icon { font-size: 36px; }
+    .field-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Bojxona — Hujjat tahlili AI</h1>
+  <div class="subtitle">Rasm/PDF yuklang → AI barcha ma'lumotlarni chiqaradi</div>
+
+  <!-- Upload card -->
+  <div class="card">
+    <div class="upload-area" id="uploadArea">
+      <div class="upload-icon">📄</div>
+      <div class="upload-text">Fayllarni shu yerga tashlang yoki bosing</div>
+      <div class="upload-hint">JPG, PNG, PDF — bir nechta fayl mumkin (max 20)</div>
+      <input type="file" id="fileInput" class="file-input" accept="image/*,application/pdf" multiple>
+    </div>
+
+    <div class="file-list" id="fileList"></div>
+
+    <div class="controls">
+      <select id="docType">
+        <option value="">🔍 Avto-aniqlash (AI o'zi)</option>
+        <option value="GENERIC">🌐 Universal — har qanday hujjat</option>
+        <option value="DEKLARATSIYA">📋 Bojxona deklaratsiyasi</option>
+        <option value="INVOICE">💰 Invoice / Schyot-faktura</option>
+        <option value="PACKING_LIST">📦 Packing List</option>
+        <option value="CMR">🚚 CMR / Yuk xati</option>
+      </select>
+      <button id="uploadBtn" disabled>📤 Yuborish</button>
+      <button id="clearBtn" class="secondary">🗑️ Tozalash</button>
+    </div>
+  </div>
+
+  <!-- Progress card -->
+  <div class="card progress-card" id="progressCard">
+    <div class="progress-text">
+      <span id="progressMessage">Boshlanmoqda...</span>
+      <span class="progress-percent" id="progressPercent">0%</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="event-log" id="eventLog"></div>
+  </div>
+
+  <!-- Summary card -->
+  <div class="card result-card" id="summaryCard">
+    <div class="result-header">
+      <div class="result-title" id="summaryTitle">Yakuniy natija</div>
+      <div class="result-meta" id="summaryMeta"></div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+      <button id="mapToFormBtn" style="background:#16a34a;color:white;border:none;padding:10px 16px;border-radius:6px;font-weight:600;cursor:pointer">
+        🎯 Forma'ga mapping qilish (Deklaratsiya)
+      </button>
+    </div>
+  </div>
+
+  <!-- Form mapping result card -->
+  <div class="card result-card" id="formMappingCard" style="display:none">
+    <div class="result-header">
+      <div class="result-title">📋 Forma to'ldirildi</div>
+      <div class="result-meta" id="formMappingMeta"></div>
+    </div>
+    <div id="formMappingContent"></div>
+  </div>
+
+  <!-- Per-document cards container -->
+  <div id="documentsContainer"></div>
+</div>
+
+<script>
+const apiBase = location.origin;
+let selectedFiles = [];
+
+// ===== File picker =====
+const uploadArea = document.getElementById('uploadArea');
+const fileInput = document.getElementById('fileInput');
+const fileList = document.getElementById('fileList');
+const uploadBtn = document.getElementById('uploadBtn');
+const clearBtn = document.getElementById('clearBtn');
+
+uploadArea.addEventListener('click', () => fileInput.click());
+uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+uploadArea.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadArea.classList.remove('dragover');
+  addFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', e => addFiles(e.target.files));
+
+function addFiles(files) {
+  for (const f of files) {
+    if (selectedFiles.length >= 20) {
+      alert('Max 20 fayl');
+      break;
+    }
+    selectedFiles.push(f);
+  }
+  renderFileList();
+}
+
+function renderFileList() {
+  fileList.innerHTML = '';
+  selectedFiles.forEach((f, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'file-chip';
+    chip.innerHTML = `${f.name.length > 30 ? f.name.slice(0,28)+'…' : f.name}
+      <span class="remove" data-i="${i}">✕</span>`;
+    chip.querySelector('.remove').addEventListener('click', () => {
+      selectedFiles.splice(i, 1);
+      renderFileList();
+    });
+    fileList.appendChild(chip);
+  });
+  uploadBtn.disabled = selectedFiles.length === 0;
+}
+
+clearBtn.addEventListener('click', () => {
+  selectedFiles = [];
+  fileInput.value = '';
+  renderFileList();
+  document.getElementById('progressCard').classList.remove('active');
+  document.getElementById('summaryCard').classList.remove('active');
+  document.getElementById('documentsContainer').innerHTML = '';
+});
+
+// ===== Upload =====
+uploadBtn.addEventListener('click', uploadFiles);
+
+async function uploadFiles() {
+  if (!selectedFiles.length) return;
+
+  document.getElementById('progressCard').classList.add('active');
+  document.getElementById('summaryCard').classList.remove('active');
+  document.getElementById('documentsContainer').innerHTML = '';
+  document.getElementById('eventLog').innerHTML = '';
+  setProgress(0, 'Fayllar yuklanmoqda...');
+  uploadBtn.disabled = true;
+
+  const fd = new FormData();
+  selectedFiles.forEach(f => fd.append('files', f));
+  const docType = document.getElementById('docType').value;
+  if (docType) fd.append('document_type', docType);
+
+  try {
+    const res = await fetch(apiBase + '/api/upload', { method: 'POST', body: fd });
+    if (!res.ok) {
+      const err = await res.text();
+      logEvent('error', 'Upload xato: ' + err);
+      uploadBtn.disabled = false;
+      return;
+    }
+    const data = await res.json();
+    lastJobId = data.job_id;
+    logEvent('info', `Upload OK: job_id=${data.job_id} (${data.total_pages} sahifa)`);
+    connectWebSocket(data.job_id);
+  } catch (err) {
+    logEvent('error', 'Tarmoq xatosi: ' + err.message);
+    uploadBtn.disabled = false;
+  }
+}
+
+function connectWebSocket(jobId) {
+  const wsUrl = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + `/ws/process/${jobId}`;
+  const ws = new WebSocket(wsUrl);
+
+  ws.onopen = () => logEvent('info', 'WebSocket ulandi');
+  ws.onerror = e => logEvent('error', 'WS xato');
+  ws.onclose = () => { uploadBtn.disabled = false; };
+
+  ws.onmessage = ev => {
+    const e = JSON.parse(ev.data);
+    handleEvent(e);
+  };
+}
+
+let lastJobId = null;
+
+// "Map to Form" tugmasi
+document.getElementById('mapToFormBtn').addEventListener('click', async () => {
+  if (!lastJobId) {
+    alert("Avval hujjat yuklang");
+    return;
+  }
+  const btn = document.getElementById('mapToFormBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ AI mapping qilmoqda...';
+
+  try {
+    const res = await fetch(apiBase + `/api/forms/map-existing/${lastJobId}?form=declaration_create`, {
+      method: 'POST',
+    });
+    if (!res.ok) {
+      const err = await res.text();
+      alert("Mapping xato: " + err);
+      btn.disabled = false;
+      btn.textContent = '🎯 Forma\'ga mapping qilish (Deklaratsiya)';
+      return;
+    }
+    const data = await res.json();
+    showFormMapping(data.mapping);
+  } catch (err) {
+    alert("Tarmoq xato: " + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🎯 Qayta mapping qilish';
+  }
+});
+
+function showFormMapping(mapping) {
+  const card = document.getElementById('formMappingCard');
+  card.style.display = 'block';
+
+  const stats = mapping.stats || {};
+  const meta = document.getElementById('formMappingMeta');
+  meta.innerHTML = '';
+  const addBadge = (text, cls='') => {
+    const b = document.createElement('span');
+    b.className = 'meta-badge ' + cls;
+    b.textContent = text;
+    meta.appendChild(b);
+  };
+  addBadge(`✅ ${stats.filled_count || 0}/${stats.total_count || 0} maydon`, 'success');
+  addBadge(`📊 ${stats.fill_percent || 0}%`);
+  addBadge(`⏱️ ${Math.round((stats.mapping_ms||0)/1000)}s`);
+  addBadge(`🪙 ${stats.mapping_tokens || 0}`);
+
+  const content = document.getElementById('formMappingContent');
+  content.innerHTML = '';
+
+  const fields = mapping.form_fields || {};
+  const metadata = mapping.field_metadata || {};
+
+  // Goods (list) — alohida ko'rsatish
+  const goods = fields.goods || [];
+  const scalarFields = {};
+  for (const [k, v] of Object.entries(fields)) {
+    if (k !== 'goods') scalarFields[k] = v;
+  }
+
+  // Group by step prefix
+  const groups = {
+    "Step 1: Umumiy": [],
+    "Step 2: Tashuvchi (carrier)": [],
+    "Step 2: Transport (transport)": [],
+    "Step 2: Haydovchi (driver)": [],
+    "Step 2: Broker (broker)": [],
+    "Step 3: Cargo docs": [],
+    "Boshqalar": [],
+  };
+
+  for (const [k, v] of Object.entries(scalarFields)) {
+    if (k.startsWith('carrier.')) groups["Step 2: Tashuvchi (carrier)"].push([k, v]);
+    else if (k.startsWith('transport.')) groups["Step 2: Transport (transport)"].push([k, v]);
+    else if (k.startsWith('driver.')) groups["Step 2: Haydovchi (driver)"].push([k, v]);
+    else if (k.startsWith('broker.')) groups["Step 2: Broker (broker)"].push([k, v]);
+    else if (k.startsWith('cargo_docs.')) groups["Step 3: Cargo docs"].push([k, v]);
+    else if (['transport_type','customs_post_sender','start_country','end_country',
+              'declarant_type','transport_with_cargo','transport_as_goods',
+              'weight_gabarit_ok'].includes(k))
+      groups["Step 1: Umumiy"].push([k, v]);
+    else groups["Boshqalar"].push([k, v]);
+  }
+
+  for (const [groupName, items] of Object.entries(groups)) {
+    if (items.length === 0) continue;
+    const sect = document.createElement('div');
+    sect.className = 'section';
+    sect.innerHTML = `<h3>${groupName}</h3>`;
+    const grid = document.createElement('div');
+    grid.className = 'field-grid';
+    items.forEach(([k, v]) => {
+      const f = document.createElement('div');
+      f.className = 'field';
+      const meta = metadata[k] || {};
+      const isEmpty = (v === null || v === undefined || v === '');
+      f.style.borderLeftColor = isEmpty ? '#ccc' : (meta.confidence === 'low' ? '#f59e0b' : '#16a34a');
+      f.innerHTML = `
+        <div class="field-label">${k}</div>
+        <div class="field-value">
+          ${isEmpty ? '<span class="field-empty">— bo\\'sh —</span>' : escapeHtml(String(v))}
+          ${meta.original_value && meta.original_value !== v ? `<span class="original">↳ asl: ${escapeHtml(String(meta.original_value))}</span>` : ''}
+          ${meta.source_file ? `<span class="original">📁 ${escapeHtml(meta.source_file)}</span>` : ''}
+        </div>
+      `;
+      grid.appendChild(f);
+    });
+    sect.appendChild(grid);
+    content.appendChild(sect);
+  }
+
+  // Goods list — table
+  if (Array.isArray(goods) && goods.length > 0) {
+    const sect = document.createElement('div');
+    sect.className = 'section';
+    sect.innerHTML = `<h3>Step 3: Tovarlar (${goods.length} ta)</h3>`;
+    const tableWrap = document.createElement('div');
+    tableWrap.style.overflowX = 'auto';
+    const allKeys = new Set();
+    goods.forEach(g => Object.keys(g || {}).forEach(k => allKeys.add(k)));
+    const cols = Array.from(allKeys);
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    const trh = document.createElement('tr');
+    cols.forEach(c => {
+      const th = document.createElement('th');
+      th.textContent = c;
+      trh.appendChild(th);
+    });
+    thead.appendChild(trh);
+    table.appendChild(thead);
+    const tbody = document.createElement('tbody');
+    goods.forEach(g => {
+      const tr = document.createElement('tr');
+      cols.forEach(c => {
+        const td = document.createElement('td');
+        const v = g[c];
+        if (v === null || v === undefined || v === '') td.innerHTML = '<span class="field-empty">—</span>';
+        else if (typeof v === 'object') td.textContent = JSON.stringify(v);
+        else td.textContent = String(v);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    tableWrap.appendChild(table);
+    sect.appendChild(tableWrap);
+    content.appendChild(sect);
+  }
+
+  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function handleEvent(e) {
+  if (e.progress_percent !== null && e.progress_percent !== undefined) {
+    setProgress(e.progress_percent, e.message || '');
+  }
+
+  let cls = 'info';
+  if (['COMPLETED', 'PAGE_COMPLETED', 'DOCUMENT_COMPLETED'].includes(e.type)) cls = 'success';
+  if (['FAILED', 'PAGE_FAILED'].includes(e.type)) cls = 'error';
+
+  // Hujjat-darajasi event'lar uchun aniqroq matn
+  let label = e.type;
+  if (e.document_index && e.total_documents) {
+    label += ` (${e.document_index}/${e.total_documents})`;
+  }
+  logEvent(cls, `[${label}] ${e.message || ''}`);
+
+  if (e.type === 'COMPLETED' && e.data) {
+    showResult(e.data);
+  }
+  if (e.type === 'FAILED') {
+    document.getElementById('progressMessage').textContent = '❌ ' + (e.error || 'Xato');
+  }
+}
+
+function setProgress(pct, msg) {
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressPercent').textContent = pct + '%';
+  if (msg) document.getElementById('progressMessage').textContent = msg;
+}
+
+function logEvent(cls, text) {
+  const log = document.getElementById('eventLog');
+  const div = document.createElement('div');
+  div.className = 'event ' + cls;
+  const time = new Date().toLocaleTimeString();
+  div.textContent = `[${time}] ${text}`;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+
+// ===== Result rendering =====
+function showResult(data) {
+  // SUMMARY card
+  document.getElementById('summaryCard').classList.add('active');
+  const summary = data.summary || {};
+  document.getElementById('summaryTitle').textContent =
+    `✅ ${summary.total_documents || 0} ta hujjat tahlil qilindi`;
+
+  const summaryMeta = document.getElementById('summaryMeta');
+  summaryMeta.innerHTML = '';
+  const addBadge = (parent, text, cls='') => {
+    const b = document.createElement('span');
+    b.className = 'meta-badge ' + cls;
+    b.textContent = text;
+    parent.appendChild(b);
+  };
+  addBadge(summaryMeta, `📑 ${summary.total_documents || 0} hujjat`);
+  addBadge(summaryMeta, `📄 ${summary.total_pages || 0} sahifa`);
+  addBadge(summaryMeta, `⏱️ ${Math.round((summary.total_processing_ms||0)/1000)}s`);
+  addBadge(summaryMeta, `🪙 ${summary.total_tokens || 0} tokens`);
+  if (summary.successful_documents > 0)
+    addBadge(summaryMeta, `✅ ${summary.successful_documents}`, 'success');
+  if (summary.failed_documents > 0)
+    addBadge(summaryMeta, `❌ ${summary.failed_documents}`);
+
+  // Per-document cards
+  const container = document.getElementById('documentsContainer');
+  container.innerHTML = '';
+
+  const docs = data.documents || [];
+  docs.forEach((doc, idx) => {
+    const card = createDocumentCard(doc, idx + 1);
+    container.appendChild(card);
+  });
+
+  document.getElementById('summaryCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function createDocumentCard(doc, displayIdx) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.style.borderLeft = '4px solid #667eea';
+
+  // Header
+  const header = document.createElement('div');
+  header.className = 'result-header';
+
+  const title = document.createElement('div');
+  title.className = 'result-title';
+  const statusIcon = doc.status === 'COMPLETED' ? '✅' : '❌';
+  title.textContent = `${statusIcon} Hujjat ${displayIdx} — ${doc.document_type || '?'}`;
+  header.appendChild(title);
+
+  const metaEl = document.createElement('div');
+  metaEl.className = 'result-meta';
+  const addBadge = (text, cls='') => {
+    const b = document.createElement('span');
+    b.className = 'meta-badge ' + cls;
+    b.textContent = text;
+    metaEl.appendChild(b);
+  };
+  addBadge(`📁 ${doc.source_file || ''}`);
+  addBadge(`📄 ${doc.page_count || 0} sahifa`);
+  addBadge(`⏱️ ${Math.round((doc.processing_ms||0)/1000)}s`);
+  addBadge(`🪙 ${doc.tokens_used || 0}`);
+  const ed = doc.extracted_data || {};
+  if (ed._meta?.source_language) addBadge(`🌍 ${ed._meta.source_language}`);
+  if (ed._meta?.confidence_overall) addBadge(`🎯 ${ed._meta.confidence_overall}`, 'success');
+  header.appendChild(metaEl);
+  card.appendChild(header);
+
+  if (doc.status !== 'COMPLETED' || !ed) {
+    const err = document.createElement('div');
+    err.style.color = '#dc2626';
+    err.style.padding = '20px';
+    err.style.textAlign = 'center';
+    err.textContent = doc.error || 'Hujjat tahlil qilinmadi';
+    card.appendChild(err);
+    return card;
+  }
+
+  // Tabs
+  const tabsId = `tabs-doc-${displayIdx}`;
+  const tabs = document.createElement('div');
+  tabs.className = 'tabs';
+  tabs.id = tabsId;
+  ['formatted', 'items', 'raw', 'json'].forEach((t, i) => {
+    const tabEl = document.createElement('div');
+    tabEl.className = 'tab' + (i === 0 ? ' active' : '');
+    tabEl.dataset.tab = t;
+    tabEl.dataset.parent = tabsId;
+    const labels = { formatted: '📑 Strukturalangan', items: '📋 Items', raw: '📄 Raw text', json: '{ } JSON' };
+    tabEl.textContent = labels[t];
+    tabs.appendChild(tabEl);
+  });
+  card.appendChild(tabs);
+
+  // Tab contents
+  const tabF = document.createElement('div');
+  tabF.className = 'tab-content active';
+  tabF.dataset.tab = 'formatted';
+  tabF.dataset.parent = tabsId;
+  renderFormattedInto(tabF, ed);
+
+  const tabI = document.createElement('div');
+  tabI.className = 'tab-content';
+  tabI.dataset.tab = 'items';
+  tabI.dataset.parent = tabsId;
+  renderItemsInto(tabI, ed, doc.document_type);
+
+  const tabR = document.createElement('div');
+  tabR.className = 'tab-content';
+  tabR.dataset.tab = 'raw';
+  tabR.dataset.parent = tabsId;
+  renderRawInto(tabR, ed.raw_text || '');
+
+  const tabJ = document.createElement('div');
+  tabJ.className = 'tab-content';
+  tabJ.dataset.tab = 'json';
+  tabJ.dataset.parent = tabsId;
+  renderJsonInto(tabJ, ed);
+
+  card.appendChild(tabF);
+  card.appendChild(tabI);
+  card.appendChild(tabR);
+  card.appendChild(tabJ);
+
+  // Tab click handlers
+  tabs.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => {
+      const parent = t.dataset.parent;
+      card.querySelectorAll(`.tab[data-parent="${parent}"]`).forEach(x => x.classList.remove('active'));
+      card.querySelectorAll(`.tab-content[data-parent="${parent}"]`).forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      card.querySelector(`.tab-content[data-parent="${parent}"][data-tab="${t.dataset.tab}"]`).classList.add('active');
+    });
+  });
+
+  return card;
+}
+
+function renderFormattedInto(el, data) {
+  el.innerHTML = '';
+
+  // Skip these keys (rendered separately)
+  const SKIP = new Set([
+    'raw_text', '_meta', 'additional_fields',
+    'goods', 'items', 'packages',
+    'stamps_and_signatures', 'handwritten_notes',
+  ]);
+
+  // Group top-level scalar/dict fields
+  const sections = {};
+  for (const [k, v] of Object.entries(data)) {
+    if (SKIP.has(k)) continue;
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      sections[k] = v;
+    } else {
+      sections._top = sections._top || {};
+      sections._top[k] = v;
+    }
+  }
+
+  // Render _top (scalar fields)
+  if (sections._top) {
+    const sect = document.createElement('div');
+    sect.className = 'section';
+    sect.innerHTML = '<h3>📋 Asosiy maydonlar</h3>';
+    sect.appendChild(renderFields(sections._top));
+    el.appendChild(sect);
+    delete sections._top;
+  }
+
+  // Render nested objects
+  for (const [name, obj] of Object.entries(sections)) {
+    if (typeof obj !== 'object' || obj === null) continue;
+    const sect = document.createElement('div');
+    sect.className = 'section';
+    sect.innerHTML = `<h3>📑 ${humanize(name)}</h3>`;
+    sect.appendChild(renderFields(obj));
+    el.appendChild(sect);
+  }
+
+  // _meta
+  if (data._meta) {
+    const sect = document.createElement('div');
+    sect.className = 'section';
+    sect.innerHTML = '<h3>ℹ️ Meta ma\'lumot</h3>';
+    sect.appendChild(renderFields(data._meta));
+    el.appendChild(sect);
+  }
+
+  // Stamps & handwritten
+  if (Array.isArray(data.stamps_and_signatures) && data.stamps_and_signatures.length > 0) {
+    const sect = document.createElement('div');
+    sect.className = 'section';
+    sect.innerHTML = '<h3>🖋️ Muhrlar va imzolar</h3>';
+    const grid = document.createElement('div');
+    grid.className = 'field-grid';
+    data.stamps_and_signatures.forEach((s, i) => {
+      const f = document.createElement('div');
+      f.className = 'field';
+      f.innerHTML = `<div class="field-label">${s.type || 'Stamp'} #${i+1}</div>
+        <div class="field-value">${escapeHtml(s.text_inside || s.issued_by || '—')}
+        ${s.location_on_page ? `<span class="original">${escapeHtml(s.location_on_page)}</span>` : ''}</div>`;
+      grid.appendChild(f);
+    });
+    sect.appendChild(grid);
+    el.appendChild(sect);
+  }
+
+  // Additional fields
+  if (data.additional_fields && Object.keys(data.additional_fields).length > 0) {
+    const sect = document.createElement('div');
+    sect.className = 'section';
+    sect.innerHTML = '<h3>➕ Qo\'shimcha maydonlar</h3>';
+    sect.appendChild(renderFields(data.additional_fields));
+    el.appendChild(sect);
+  }
+}
+
+function renderFields(obj) {
+  const grid = document.createElement('div');
+  grid.className = 'field-grid';
+  for (const [k, v] of Object.entries(obj)) {
+    // Skip *_original variant — paired with main
+    if (k.endsWith('_original')) continue;
+
+    const f = document.createElement('div');
+    f.className = 'field';
+
+    const label = document.createElement('div');
+    label.className = 'field-label';
+    label.textContent = humanize(k);
+
+    const value = document.createElement('div');
+    value.className = 'field-value';
+
+    if (v === null || v === undefined || v === '') {
+      value.innerHTML = '<span class="field-empty">— bo\'sh —</span>';
+    } else if (Array.isArray(v)) {
+      value.textContent = v.length === 0 ? '— bo\'sh —' : v.join(', ');
+    } else if (typeof v === 'object') {
+      value.innerHTML = '<small style="color:#888">' + escapeHtml(JSON.stringify(v)) + '</small>';
+    } else {
+      value.textContent = String(v);
+      // Show original variant if exists
+      const orig = obj[k + '_original'];
+      if (orig && orig !== v) {
+        const span = document.createElement('span');
+        span.className = 'original';
+        span.textContent = '↳ ' + orig;
+        value.appendChild(span);
+      }
+    }
+
+    f.appendChild(label);
+    f.appendChild(value);
+    grid.appendChild(f);
+  }
+  return grid;
+}
+
+function renderItemsInto(el, data, docType) {
+  el.innerHTML = '';
+
+  // Find the list field
+  const listFields = ['items', 'goods', 'packages'];
+  let items = null, fieldName = null;
+  for (const f of listFields) {
+    if (Array.isArray(data[f]) && data[f].length > 0) {
+      items = data[f];
+      fieldName = f;
+      break;
+    }
+  }
+
+  if (!items) {
+    el.innerHTML = '<p style="color:#888;text-align:center;padding:30px">Items ro\'yxati yo\'q</p>';
+    return;
+  }
+
+  const header = document.createElement('h3');
+  header.textContent = `${humanize(fieldName)} (${items.length} ta)`;
+  el.appendChild(header);
+
+  // Collect all keys for table columns
+  const allKeys = new Set();
+  items.forEach(it => {
+    if (typeof it === 'object' && it !== null) {
+      Object.keys(it).forEach(k => allKeys.add(k));
+    }
+  });
+  const cols = Array.from(allKeys).filter(k => !k.endsWith('_original'));
+
+  const tableWrap = document.createElement('div');
+  tableWrap.style.overflowX = 'auto';
+  const table = document.createElement('table');
+  const thead = document.createElement('thead');
+  const trh = document.createElement('tr');
+  cols.forEach(c => {
+    const th = document.createElement('th');
+    th.textContent = humanize(c);
+    trh.appendChild(th);
+  });
+  thead.appendChild(trh);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  items.forEach(it => {
+    const tr = document.createElement('tr');
+    cols.forEach(c => {
+      const td = document.createElement('td');
+      let v = it[c];
+      if (v === null || v === undefined || v === '') td.innerHTML = '<span class="field-empty">—</span>';
+      else if (typeof v === 'object') td.textContent = JSON.stringify(v);
+      else td.textContent = String(v);
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  tableWrap.appendChild(table);
+  el.appendChild(tableWrap);
+}
+
+function renderRawInto(el, text) {
+  el.innerHTML = '';
+  if (!text) {
+    el.innerHTML = '<p style="color:#888;text-align:center;padding:30px">Raw text yo\'q</p>';
+    return;
+  }
+  const div = document.createElement('div');
+  div.className = 'raw-text';
+  div.textContent = text;
+  el.appendChild(div);
+}
+
+function renderJsonInto(el, data) {
+  const json = JSON.stringify(data, null, 2);
+
+  el.innerHTML = '';
+  const btn = document.createElement('button');
+  btn.className = 'copy-btn';
+  btn.textContent = '📋 Copy JSON';
+  btn.addEventListener('click', () => {
+    navigator.clipboard.writeText(json);
+    btn.textContent = '✅ Copied!';
+    setTimeout(() => btn.textContent = '📋 Copy JSON', 2000);
+  });
+  el.appendChild(btn);
+
+  const pre = document.createElement('pre');
+  pre.className = 'json-view';
+  pre.innerHTML = highlightJson(json);
+  el.appendChild(pre);
+}
+
+function highlightJson(json) {
+  return escapeHtml(json)
+    .replace(/("(\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"\s*:)/g, '<span class="key">$1</span>')
+    .replace(/:\s*"((\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*)"/g, ': <span class="string">"$1"</span>')
+    .replace(/:\s*(-?\d+\.?\d*)/g, ': <span class="number">$1</span>')
+    .replace(/:\s*(true|false)/g, ': <span class="boolean">$1</span>')
+    .replace(/:\s*(null)/g, ': <span class="null">$1</span>');
+}
+
+// Tab handler'lar har card ichida o'rnatiladi (createDocumentCard ichida)
+
+// ===== Utils =====
+function humanize(s) {
+  return s.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+}
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+</script>
+</body>
+</html>

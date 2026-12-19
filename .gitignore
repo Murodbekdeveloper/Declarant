@@ -1,0 +1,30 @@
+# ===== Frontend =====
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.env.local
+
+# ===== Backend =====
+backend/.venv/
+backend/__pycache__/
+backend/app/__pycache__/
+backend/app/**/__pycache__/
+**/__pycache__/
+*.pyc
+backend/.env
+backend/bojxona.db
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# ===== Umumiy =====
+.DS_Store
+*.log
+.env
+
+# ===== Backend (Node) =====
+backendnode/node_modules/
+backendnode/dist/
+backendnode/.env
+backendnode/uploads/*
+!backendnode/uploads/.gitkeep
+backendnode/.pgdata/
