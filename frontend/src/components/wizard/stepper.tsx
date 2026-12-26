@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/i18n/i18n-provider";
 import { motion } from "framer-motion";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,7 @@ export function Stepper({
   current: number;
   onSelect?: (id: number) => void;
 }) {
+  const t = useT();
   return (
     <div className="flex items-start justify-between px-2 py-2">
       {steps.map((step, i) => {
@@ -59,7 +61,7 @@ export function Stepper({
                 state === "todo" ? "text-slate-400" : "text-slate-700",
               )}
             >
-              {step.label}
+              {t(step.label)}
             </span>
           </div>
         );

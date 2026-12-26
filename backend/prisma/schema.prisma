@@ -1,0 +1,128 @@
+// Bojxona AI — Prisma schema (PostgreSQL)
+// Python backend'dagi SQLAlchemy `documents` jadvalining aynan nusxasi.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DocumentType {
+  DEKLARATSIYA
+  INVOICE
+  PACKING_LIST
+  CMR
+  GENERIC // Har qanday hujjat — universal extractor
+  UNKNOWN
+}
+
+enum DocumentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+/// Bitta yuklash (job) — bir yoki bir nechta fayl, har biri alohida hujjat sifatida tahlil qilinadi.
+/// Maydon nomlari snake_case — API javoblari Python backend bilan 1:1 mos bo'lishi uchun.
+model Document {
+  id     String @id @default(uuid()) @db.Uuid
+  job_id String @unique
+
+  document_type DocumentType   @default(UNKNOWN)
+  status        DocumentStatus @default(PENDING)
+
+  // Multi-file/multi-page support
+  // file_paths: ["2026/06/abc.jpg", ...] — barcha asl fayllar (uploads/ ga nisbatan)
+  // mime_types / original_filenames — parallel massivlar
+  file_paths         Json
+  mime_types         Json
+  original_filenames Json
+  total_size_bytes   Int
+  total_pages        Int  @default(1)
+  pages_processed    Int  @default(0)
+
+  // extracted_data — yakuniy MERGED JSON (frontend uchun)
+  // extracted_pages — har hujjat bo'yicha qisqa audit ma'lumoti
+  extracted_data  Json?
+  extracted_pages Json?
+
+  // Metadata
+  error_message String?
+  ai_model_used String?
+  processing_ms Int?
+  tokens_used   Int?
+
+  // Timestamps
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+  processed_at DateTime?
+
+  @@index([status])
+  @@index([document_type])
+  @@index([created_at])
+  @@map("documents")
+}
+
+enum DeclarationStatus {
+  DRAFT // Qoralama — hali yuborilmagan (avtomatik saqlanadi)
+  PENDING_CONFIRMATION // Telegram'ga yuborildi, tasdiq kutilmoqda
+  CONFIRMED // Tasdiqlandi
+  REJECTED // Rad etildi
+}
+
+/// Telegram orqali tasdiqlashga yuborilgan deklaratsiya (wizard'dagi barcha ma'lumotlar bilan).
+/// "Yuborilgan deklaratsiyalar", "TIF ishtirokchilari", "Yuk operatsiyalari", "E-kontrakt" bo'limlari shu jadvaldan o'qiydi.
+model Declaration {
+  id     String @id @default(uuid()) @db.Uuid
+  number String @unique // AT + YYYYMMDD + tartib raqami
+
+  /// avto | temir-yol | energiya | e-kommersiya
+  category       String
+  transport_type String?
+
+  form_fields Json
+  goods       Json
+
+  status              DeclarationStatus @default(PENDING_CONFIRMATION)
+  telegram_token      String?           @unique
+  telegram_message_id Int?
+
+  // Qidiruv va ro'yxatlar uchun asosiy maydonlar (form_fields'dan nusxa)
+  sender         String?
+  receiver       String?
+  carrier_name   String?
+  vehicle_plate  String?
+  invoice_number String?
+
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  decided_at DateTime?
+
+  attachments Attachment[]
+
+  @@index([category])
+  @@index([status])
+  @@index([created_at])
+  @@map("declarations")
+}
+
+/// Deklaratsiyaga biriktirilgan qo'shimcha hujjat fayllari (CMR, invoys va h.k.)
+model Attachment {
+  id             String       @id @default(uuid()) @db.Uuid
+  declaration_id String?      @db.Uuid
+  declaration    Declaration? @relation(fields: [declaration_id], references: [id], onDelete: Cascade)
+
+  original_name String
+  mime_type     String?
+  size_bytes    Int
+  file_path     String
+
+  created_at DateTime @default(now())
+
+  @@index([declaration_id])
+  @@map("attachments")
+}

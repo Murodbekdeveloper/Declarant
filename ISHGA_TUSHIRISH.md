@@ -1,7 +1,7 @@
 # 🚀 Ishga tushirish qo'llanmasi (Bojxona AI)
 
 Bu loyiha **2 qismdan** iborat:
-- **backend** — FastAPI (Python), Gemini AI orqali hujjatlarni o'qiydi va formaga moslashtiradi
+- **backend** — NestJS (Node.js) + Prisma + PostgreSQL, Gemini AI orqali hujjatlarni o'qiydi va formaga moslashtiradi
 - **frontend** — Next.js (React), deklaratsiya formasi va AI yuklash interfeysi
 
 > Loyihani **birinchi marta** ishga tushirayotgan dasturchi uchun aniq qadamlar quyida.
@@ -12,24 +12,9 @@ Bu loyiha **2 qismdan** iborat:
 
 | Dastur | Versiya | Tekshirish |
 |--------|---------|-----------|
-| **Python** | **AYNAN 3.12** (3.13/3.14 EMAS!) | `python3.12 --version` |
+| **PostgreSQL** | 14+ (yoki Docker) | `psql --version` |
 | **Node.js** | 20+ (22 sinovdan o'tgan) | `node --version` |
 | **npm** | 10+ | `npm --version` |
-
-### ⚠️ ENG MUHIM OGOHLANTIRISH — Python versiyasi
-Loyiha **Python 3.12** bilan ishlaydi. **3.13 yoki 3.14 ishlatmang** — `pydantic-core` paketi ularda
-tayyor wheel'ga ega emas va Rust (cargo) bilan kompilyatsiya qilishga urinib **xato beradi**.
-
-**Python 3.12 o'rnatish:**
-```bash
-# macOS (Homebrew)
-brew install python@3.12
-
-# Ubuntu/Debian
-sudo apt update && sudo apt install python3.12 python3.12-venv
-
-# Windows: https://www.python.org/downloads/release/python-3120/ dan o'rnating
-```
 
 ---
 
@@ -38,25 +23,20 @@ sudo apt update && sudo apt install python3.12 python3.12-venv
 ```bash
 cd backend
 
-# 1-qadam: virtual muhit (AYNAN python3.12 bilan!)
-python3.12 -m venv .venv
-#   macOS'da agar python3.12 PATH'da bo'lmasa:
-#   /opt/homebrew/opt/python@3.12/bin/python3.12 -m venv .venv
+# 1-qadam: paketlar
+npm install
 
-# 2-qadam: muhitni faollashtirish
-source .venv/bin/activate          # macOS / Linux
-# .venv\Scripts\activate           # Windows (PowerShell/CMD)
-
-# 3-qadam: paketlarni o'rnatish
-pip install --upgrade pip
-pip install -r requirements.txt
-
-# 4-qadam: .env faylini yaratish
+# 2-qadam: .env (DATABASE_URL, GEMINI_API_KEY ...)
 cp .env.example .env
-#   keyin .env ni ochib GEMINI_API_KEY ni qo'ying (pastga qarang)
+#   PostgreSQL yo'q bo'lsa: docker compose up -d   (docker-compose.yml tayyor)
 
-# 5-qadam: ishga tushirish
-uvicorn app.main:app --host 127.0.0.1 --port 8765
+# 3-qadam: Prisma client va jadvallar
+npx prisma generate
+npx prisma migrate deploy
+
+# 4-qadam: ishga tushirish
+npm run start:dev            # ishlab chiqish
+# npm run build && npm run start:prod   # production
 ```
 
 ✅ Tekshirish: brauzerda <http://localhost:8765/health> → `{"status":"ok"}`
@@ -65,12 +45,16 @@ uvicorn app.main:app --host 127.0.0.1 --port 8765
 ### `.env` da nimani to'ldirish kerak
 `backend/.env` faylida (`.env.example` dan nusxa):
 ```
-GEMINI_API_KEY=AQ.xxxxx...        # ← MAJBURIY: o'z Gemini kalitingiz
+DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/bojxona_db?schema=public   # ← MAJBURIY
+GEMINI_API_KEY=AIza...            # ← MAJBURIY: o'z Gemini kalitingiz (AI Studio)
+TELEGRAM_BOT_TOKEN=...            # ← Telegram tasdiqlash uchun (@BotFather dan)
+TELEGRAM_CHAT_ID=...              # ← tasdiqlovchining chat_id si
 ```
 - Kalitni **Google AI Studio** dan oling: <https://aistudio.google.com/api-keys>
 - **TAVSIYA:** billing yoqilgan (pullik, Tier 1) kalit ishlating — bepul kalit kunlik limitga
   tez urinadi (`429 quota exceeded`). Pullik kalit ~1000+ so'rov/daqiqa ko'taradi.
-- Telegram token/chat_id allaqachon default qiymatlar bilan keladi (o'zgartirish shart emas).
+- Telegram token va chat_id **kodda yo'q** — ularni `.env` ga o'zingiz yozasiz. Ular bo'lmasa, AI to'ldirish
+  ishlaydi, faqat Telegram orqali tasdiqlash o'chiq bo'ladi. `.env` faylni hech qachon repoga qo'shmang.
 
 ---
 
@@ -106,7 +90,7 @@ Loyiha ildizida ikkita terminal oching:
 # Terminal 2 — frontend
 ./start_frontend.sh
 ```
-Bu skriptlar avtomatik: Python 3.12 ni topadi, venv yaratadi, paketlarni o'rnatadi va ishga tushiradi.
+`start_backend.sh` (Windows: `start_backend.bat`) `backend/` ni ishga tushiradi: paketlarni o'rnatadi, Prisma migratsiyalarini qo'llaydi va serverni yoqadi.
 
 > macOS xavfsizlik tufayli skriptga ruxsat kerak bo'lsa: `chmod +x start_backend.sh start_frontend.sh`
 
@@ -120,7 +104,7 @@ Bu skriptlar avtomatik: Python 3.12 ni topadi, venv yaratadi, paketlarni o'rnata
      (PDF'ga jamlamang — PDF render qilinadi va 10 sahifa bilan cheklangan)
 3. AI rasmlarni o'qiydi → forma maydonlari avtomatik to'ladi (~1-2 daqiqa)
 4. Pastdagi **"Telegram orqali tasdiqlash"** → **"Tasdiqlashga yuborish"** ni bosing
-5. Telegram'da **@unbrackX** xabarni oladi → tugmani bosadi:
+5. Telegram'da tasdiqlovchi (`TELEGRAM_APPROVER_NAME`, standart: **@unbrackX**) xabarni oladi → tugmani bosadi:
    - ✅ Tasdiqlasa → ekranda **"Yuborildi — success"**
    - ❌ Rad etsa → ekranda **"Qaytarildi"**
 
@@ -130,13 +114,14 @@ Bu skriptlar avtomatik: Python 3.12 ni topadi, venv yaratadi, paketlarni o'rnata
 
 | Muammo | Yechim |
 |--------|--------|
-| `OSError: Bad CPU type ... cargo` / `pydantic-core` build xatosi | Python 3.14/3.13 ishlatyapsiz. `.venv` ni o'chiring, **python3.12** bilan qayta yarating |
+| `Can't reach database server` / `P1001` | PostgreSQL ishlamayapti yoki `DATABASE_URL` noto'g'ri |
+| `@prisma/client did not initialize yet` | `npx prisma generate` ni ishga tushiring |
 | `operation not permitted: ./start_backend.sh` | `bash start_backend.sh` deb ishga tushiring yoki `chmod +x` bering |
 | `429 You exceeded your current quota` | Gemini bepul kvota tugagan. Pullik kalit qo'ying yoki ertagacha kuting |
-| `503 high demand` / sekin | Gemini serveri band — kod avtomatik `gemini-2.5-flash-lite` ga o'tadi, biroz kuting |
+| `503 high demand` / sekin | Gemini serveri band — kod avtomatik `gemini-3.5-flash` ga o'tadi, biroz kuting |
 | Frontend forma to'lmayapti | Backend ishlayotganini (`/health`) va `NEXT_PUBLIC_API_BASE` to'g'riligini tekshiring |
 | Telegram xabar kelmayapti | Tasdiqlovchi **botga /start bosgan** bo'lishi shart. Yangi chat_id: `getUpdates` dan oling |
-| `port already in use` | Eski jarayonni to'xtating: `pkill -f "uvicorn app.main"` / `pkill -f "next dev"` |
+| `port already in use` | Eski jarayonni to'xtating: `pkill -f "nest start"` / `pkill -f "next dev"` |
 
 ---
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/i18n/i18n-provider";
 import { useEffect, useRef, useState } from "react";
 import { Search, Loader2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -29,23 +30,28 @@ function buildQuery(search: string, echo: number) {
   return p.toString();
 }
 
+/**
+ * TIF TN kodi qidiruvi. Boshqariladigan komponent: `value` — maydondagi matn (kod),
+ * `onChange` — foydalanuvchi yozganda, `onSelect` — ro'yxatdan tanlanganda.
+ */
 export function TnvedSearch({
   value,
+  onChange,
   onSelect,
 }: {
   value: string;
+  onChange: (q: string) => void;
   onSelect: (row: TnvedRow) => void;
 }) {
-  const [query, setQuery] = useState(value);
   const [rows, setRows] = useState<TnvedRow[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const echo = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
+  const t = useT();
 
-  useEffect(() => setQuery(value), [value]);
-
-  // close on outside click
+  // Tashqariga bosilganda yopish
   useEffect(() => {
     function onDoc(e: MouseEvent) {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
@@ -54,45 +60,52 @@ export function TnvedSearch({
     return () => document.removeEventListener("mousedown", onDoc);
   }, []);
 
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
   async function search(q: string) {
     setLoading(true);
-    echo.current += 1;
+    const my = ++echo.current;
     try {
-      const res = await fetch(`/reference/api/tnvedList/0?${buildQuery(q, echo.current)}`, {
+      const res = await fetch(`/reference/api/tnvedList/0?${buildQuery(q, my)}`, {
         credentials: "include",
       });
       const data = await res.json();
+      if (my !== echo.current) return; // eskirgan javob
       setRows(Array.isArray(data?.aaData) ? data.aaData : []);
       setOpen(true);
     } catch {
+      if (my !== echo.current) return;
       setRows([]);
       setOpen(true);
     } finally {
-      setLoading(false);
+      if (my === echo.current) setLoading(false);
     }
   }
 
-  // debounce typing
-  useEffect(() => {
-    const id = setTimeout(() => {
-      if (query.trim().length >= 1) search(query.trim());
+  function handleType(q: string) {
+    onChange(q);
+    if (timer.current) clearTimeout(timer.current);
+    // Yozish to'xtagach 300 ms o'tib qidiramiz
+    timer.current = setTimeout(() => {
+      if (q.trim().length >= 1) void search(q.trim());
+      else setOpen(false);
     }, 300);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query]);
+  }
 
   return (
     <div ref={boxRef} className="relative">
       <div className="flex gap-2">
         <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          value={value}
+          onChange={(e) => handleType(e.target.value)}
           onFocus={() => rows.length && setOpen(true)}
-          placeholder="Kod yoki nomini kiriting"
+          placeholder={t("Kod yoki nomini kiriting")}
         />
         <button
           type="button"
-          onClick={() => search(query.trim())}
+          onClick={() => void search(value.trim())}
           className="grid size-10 shrink-0 place-items-center rounded-md bg-cargo-blue text-white transition hover:bg-cargo-blue-600"
         >
           {loading ? <Loader2 className="size-5 animate-spin" /> : <Search className="size-5" />}
@@ -110,7 +123,7 @@ export function TnvedSearch({
           >
             {rows.length === 0 && (
               <li className="px-3 py-3 text-center text-[13px] text-slate-400">
-                {loading ? "Qidirilmoqda..." : "Ma’lumot topilmadi"}
+                {loading ? t("Qidirilmoqda...") : t("Ma’lumot topilmadi")}
               </li>
             )}
             {rows.map((r) => (
@@ -119,7 +132,6 @@ export function TnvedSearch({
                   type="button"
                   onClick={() => {
                     onSelect(r);
-                    setQuery(r.id);
                     setOpen(false);
                   }}
                   className={cn(

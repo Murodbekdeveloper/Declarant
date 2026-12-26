@@ -3,18 +3,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useDeclarationStats, sentTotals } from "@/hooks/use-declaration-stats";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronRight } from "lucide-react";
 import { NAV, type NavItem } from "@/lib/nav";
 import { cn } from "@/lib/utils";
+import { useT } from "@/i18n/i18n-provider";
 
 function isActive(pathname: string, item: NavItem) {
   if (item.href && pathname === item.href) return true;
   return item.children?.some((c) => pathname.startsWith(c.href)) ?? false;
 }
 
-function NavRow({ item }: { item: NavItem }) {
+function NavRow({ item, badge }: { item: NavItem; badge?: string }) {
   const pathname = usePathname();
+  const t = useT();
   const active = isActive(pathname, item);
   const hasChildren = !!item.children?.length;
   const [open, setOpen] = useState(active);
@@ -30,10 +33,10 @@ function NavRow({ item }: { item: NavItem }) {
   const inner = (
     <>
       <Icon className="size-[18px] shrink-0" strokeWidth={1.9} />
-      <span className="flex-1 truncate">{item.label}</span>
-      {item.badge && (
+      <span className="flex-1 truncate">{t(item.label)}</span>
+      {badge && (
         <span className="rounded-full bg-cargo-red px-2 py-0.5 text-[11px] font-semibold text-white">
-          {item.badge}
+          {badge}
         </span>
       )}
       {hasChildren && (
@@ -80,7 +83,7 @@ function NavRow({ item }: { item: NavItem }) {
                         : "text-slate-400 hover:text-white",
                     )}
                   >
-                    {child.label}
+                    {t(child.label)}
                   </Link>
                 </li>
               );
@@ -92,10 +95,16 @@ function NavRow({ item }: { item: NavItem }) {
   );
 }
 
-export function Sidebar() {
-  return (
-    <aside className="hidden w-[260px] shrink-0 flex-col bg-cargo-sidebar lg:flex">
-      {/* Brand */}
+export function Sidebar({ open = false, onClose }: { open?: boolean; onClose?: () => void }) {
+  const t = useT();
+  const stats = useDeclarationStats();
+  const totals = sentTotals(stats);
+  const badgeFor = (item: NavItem): string | undefined => {
+    if (item.href === "/declarations/new") return totals && totals.drafts > 0 ? String(totals.drafts) : undefined;
+    return item.badge;
+  };
+  const body = (
+    <>
       <div className="flex h-[60px] items-center gap-2.5 px-5">
         <div className="grid size-9 place-items-center rounded-full bg-gradient-to-br from-cargo-green to-emerald-600 text-white">
           <span className="text-base">🛡️</span>
@@ -105,22 +114,40 @@ export function Sidebar() {
         </span>
       </div>
 
-      <nav className="cargo-scroll flex-1 overflow-y-auto px-3 pb-8">
+      {/* Havolani bossa, kichik ekrandagi menyu yopiladi (click bubbling) */}
+      <nav className="cargo-scroll flex-1 overflow-y-auto px-3 pb-8" onClick={(e) => { if ((e.target as HTMLElement).closest("a")) onClose?.(); }}>
         {NAV.map((section) => (
           <div key={section.title} className="mt-5 first:mt-2">
             <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-cargo-blue">
-              {section.title}
+              {t(section.title)}
             </p>
             <ul className="space-y-1">
               {section.items.map((item) => (
                 <li key={item.label}>
-                  <NavRow item={item} />
+                  <NavRow item={item} badge={badgeFor(item)} />
                 </li>
               ))}
             </ul>
           </div>
         ))}
       </nav>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* Katta ekran: doimiy yon panel */}
+      <aside className="hidden w-[260px] shrink-0 flex-col bg-cargo-sidebar lg:flex">{body}</aside>
+
+      {/* Kichik ekran: ochiladigan panel */}
+      {open && (
+        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true">
+          <div className="absolute inset-0 bg-slate-900/50" onClick={onClose} />
+          <aside className="absolute inset-y-0 left-0 flex w-[280px] max-w-[85vw] flex-col bg-cargo-sidebar shadow-2xl">
+            {body}
+          </aside>
+        </div>
+      )}
+    </>
   );
 }

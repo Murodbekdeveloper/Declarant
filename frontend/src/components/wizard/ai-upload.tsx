@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/i18n/i18n-provider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Upload, FileText, X, Loader2, Sparkles, CheckCircle2, AlertCircle } from "lucide-react";
 import { useFormStore } from "@/lib/form-store";
@@ -22,6 +23,7 @@ export function AiUpload() {
   const [lastJobId, setLastJobId] = useState<string | null>(null);
   const [mappingTimer, setMappingTimer] = useState(0);
   const { applyMapping, reset } = useFormStore();
+  const t = useT();
 
   // Mapping uchun progress timer
   useEffect(() => {
@@ -50,6 +52,25 @@ export function AiUpload() {
     if (e.dataTransfer.files) addFiles(e.dataTransfer.files);
   };
 
+  const runMapping = useCallback(
+    async (jobId: string) => {
+      setStatus({ kind: "mapping", startedAt: Date.now() });
+      try {
+        const mapped = await mapJobToForm(jobId);
+        applyMapping(mapped.mapping);
+        setStatus({
+          kind: "done",
+          filled: mapped.mapping.stats.filled_count,
+          total: mapped.mapping.stats.total_count,
+          ms: mapped.mapping.stats.mapping_ms,
+        });
+      } catch (err) {
+        setStatus({ kind: "error", message: (err as Error).message });
+      }
+    },
+    [applyMapping],
+  );
+
   const handleProcess = useCallback(async () => {
     if (!files.length) return;
     reset();
@@ -74,36 +95,17 @@ export function AiUpload() {
           void runMapping(upload.job_id);
         }
         if (event.type === "FAILED") {
-          setStatus({ kind: "error", message: event.error ?? "Tahlil xato" });
+          setStatus({ kind: "error", message: event.error ?? t("Tahlil xato") });
           ws.close();
         }
       };
       ws.onerror = () => {
-        setStatus({ kind: "error", message: "WebSocket xato" });
+        setStatus({ kind: "error", message: t("WebSocket xato") });
       };
     } catch (err) {
       setStatus({ kind: "error", message: (err as Error).message });
     }
-  }, [files, applyMapping, reset]);
-
-  const runMapping = useCallback(
-    async (jobId: string) => {
-      setStatus({ kind: "mapping", startedAt: Date.now() });
-      try {
-        const mapped = await mapJobToForm(jobId);
-        applyMapping(mapped.mapping);
-        setStatus({
-          kind: "done",
-          filled: mapped.mapping.stats.filled_count,
-          total: mapped.mapping.stats.total_count,
-          ms: mapped.mapping.stats.mapping_ms,
-        });
-      } catch (err) {
-        setStatus({ kind: "error", message: (err as Error).message });
-      }
-    },
-    [applyMapping],
-  );
+  }, [files, reset, runMapping, t]);
 
   const busy = ["uploading", "processing", "mapping"].includes(status.kind);
 
@@ -114,12 +116,11 @@ export function AiUpload() {
           <div className="flex items-center gap-2">
             <Sparkles className="size-5 text-cargo-blue" />
             <h2 className="text-base font-semibold text-slate-800">
-              AI orqali avtomatik to&apos;ldirish
+              {t("AI orqali avtomatik to'ldirish")}
             </h2>
           </div>
           <p className="mt-1 text-[13px] text-slate-600">
-            CMR, Invoice, Packing List, Pasport, Tex passport — hujjatlarni tashlang,
-            AI o&apos;qib forma maydonlarini avtomatik to&apos;ldiradi.
+            {t("CMR, Invoice, Packing List, Pasport, Tex passport — hujjatlarni tashlang, AI o'qib forma maydonlarini avtomatik to'ldiradi.")}
           </p>
         </div>
       </div>
@@ -143,10 +144,10 @@ export function AiUpload() {
       >
         <Upload className="mx-auto mb-2 size-7 text-cargo-blue" />
         <p className="text-[13.5px] font-medium text-slate-700">
-          Hujjatlarni tashlang yoki bosing
+          {t("Hujjatlarni tashlang yoki bosing")}
         </p>
         <p className="text-[12px] text-slate-500">
-          PDF / JPG / PNG &mdash; bir nechta fayl (max 20)
+          {t("PDF / JPG / PNG — bir nechta fayl (max 20)")}
         </p>
         <input
           ref={fileInputRef}
@@ -176,7 +177,7 @@ export function AiUpload() {
                   type="button"
                   onClick={() => removeFile(i)}
                   className="text-slate-400 hover:text-rose-500"
-                  aria-label="O'chirish"
+                  aria-label={t("O'chirish")}
                 >
                   <X className="size-3.5" />
                 </button>
@@ -195,13 +196,13 @@ export function AiUpload() {
             className="inline-flex items-center gap-2 rounded-md bg-cargo-blue px-4 py-2 text-[13.5px] font-semibold text-white shadow-sm transition hover:bg-cargo-blue-600 disabled:opacity-60"
           >
             <Sparkles className="size-4" />
-            AI bilan tahlil qilish
+            {t("AI bilan tahlil qilish")}
           </button>
           <button
             onClick={() => setFiles([])}
             className="rounded-md border border-slate-300 bg-white px-4 py-2 text-[13.5px] font-medium text-slate-700 hover:bg-slate-50"
           >
-            Tozalash
+            {t("Tozalash")}
           </button>
         </div>
       )}
@@ -212,7 +213,7 @@ export function AiUpload() {
           {status.kind === "uploading" && (
             <div className="flex items-center gap-2 text-[13.5px] text-slate-700">
               <Loader2 className="size-4 animate-spin text-cargo-blue" />
-              Fayllar yuklanmoqda...
+              {t("Fayllar yuklanmoqda...")}
             </div>
           )}
           {status.kind === "processing" && (
@@ -220,7 +221,7 @@ export function AiUpload() {
               <div className="mb-2 flex items-center justify-between text-[13px]">
                 <span className="flex items-center gap-2 text-slate-700">
                   <Loader2 className="size-4 animate-spin text-cargo-blue" />
-                  {status.message || "AI tahlil qilmoqda..."}
+                  {status.message || t("AI tahlil qilmoqda...")}
                 </span>
                 <span className="font-semibold text-cargo-blue">{status.progress}%</span>
               </div>
@@ -235,7 +236,7 @@ export function AiUpload() {
           {status.kind === "mapping" && (
             <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-slate-700">
               <Loader2 className="size-4 animate-spin text-cargo-blue" />
-              <span>AI forma maydonlariga moslashtirilmoqda... (~60-90 sek)</span>
+              <span>{t("AI forma maydonlariga moslashtirilmoqda... (~60-90 sek)")}</span>
               <span className="ml-1 rounded-full bg-blue-100 px-2 py-0.5 text-[12px] font-semibold text-blue-700">
                 {mappingTimer}s
               </span>
@@ -245,10 +246,10 @@ export function AiUpload() {
             <div className="flex flex-wrap items-center gap-3 text-[13.5px]">
               <span className="inline-flex items-center gap-2 font-semibold text-emerald-600">
                 <CheckCircle2 className="size-5" />
-                Forma to&apos;ldirildi
+                {t("Forma to'ldirildi")}
               </span>
               <span className="rounded-full bg-emerald-100 px-3 py-1 text-[12.5px] font-medium text-emerald-700">
-                {status.filled}/{status.total} maydon ({Math.round((status.filled / Math.max(1, status.total)) * 100)}%)
+                {status.filled}/{status.total} {t("maydon")} ({Math.round((status.filled / Math.max(1, status.total)) * 100)}%)
               </span>
               <span className="rounded-full bg-slate-100 px-3 py-1 text-[12.5px] text-slate-600">
                 {Math.round(status.ms / 1000)}s
@@ -258,7 +259,7 @@ export function AiUpload() {
                   onClick={() => void runMapping(lastJobId)}
                   className="rounded-md border border-cargo-blue/40 px-3 py-1 text-[12.5px] font-medium text-cargo-blue hover:bg-cargo-blue/5"
                 >
-                  🔁 Qayta mapping
+                  🔁 {t("Qayta mapping")}
                 </button>
               )}
               <button
@@ -268,7 +269,7 @@ export function AiUpload() {
                 }}
                 className="ml-auto text-[12.5px] font-medium text-cargo-blue hover:underline"
               >
-                Yana hujjat yuklash
+                {t("Yana hujjat yuklash")}
               </button>
             </div>
           )}
@@ -276,7 +277,7 @@ export function AiUpload() {
             <div className="flex items-start gap-2 text-[13.5px] text-rose-600">
               <AlertCircle className="size-4 shrink-0" />
               <div className="flex-1">
-                <p className="font-semibold">Xato</p>
+                <p className="font-semibold">{t("Xato")}</p>
                 <p className="text-[12.5px] text-rose-500">{status.message}</p>
               </div>
               {lastJobId && (
@@ -284,14 +285,14 @@ export function AiUpload() {
                   onClick={() => void runMapping(lastJobId)}
                   className="text-[12.5px] font-medium text-cargo-blue hover:underline"
                 >
-                  Mapping qayta
+                  {t("Mapping qayta")}
                 </button>
               )}
               <button
                 onClick={() => setStatus({ kind: "idle" })}
                 className="text-[12.5px] text-cargo-blue hover:underline"
               >
-                Reset
+                {t("Reset")}
               </button>
             </div>
           )}

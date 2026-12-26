@@ -1,34 +1,26 @@
 "use client";
 
-import { Info } from "lucide-react";
+import { useT } from "@/i18n/i18n-provider";
 import { CargoTabs } from "@/components/wizard/cargo-tabs";
-import {
-  TextField,
-  SelectField,
-  FieldLabel,
-  RadioOption,
-} from "@/components/wizard/fields";
-import { RadioGroup } from "@/components/ui/radio-group";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { PERSON_COUNTRIES } from "@/lib/options";
+import { TextField, SelectField, RadioField, CheckboxField } from "@/components/wizard/fields";
+import { PERSON_COUNTRIES, PERSON_TYPES } from "@/lib/options";
+import { useFormField } from "@/lib/form-store";
 
-function PersonTypeToggle({ name }: { name: string }) {
+function PersonTypeToggle({ name, fieldKey }: { name: string; fieldKey: string }) {
   return (
-    <div>
-      <FieldLabel>Yuridik yoki jismoniy shaxs</FieldLabel>
-      <RadioGroup defaultValue="yuridik" className="flex items-center gap-6">
-        <RadioOption name={name} value="yuridik" label="Yuridik shaxs" />
-        <RadioOption name={name} value="jismoniy" label="Jismoniy shaxs" />
-      </RadioGroup>
-    </div>
+    <RadioField
+      label="Yuridik yoki jismoniy shaxs"
+      name={name}
+      fieldKey={fieldKey}
+      options={PERSON_TYPES}
+    />
   );
 }
 
 function CarrierTab() {
   return (
     <div className="grid gap-5 md:grid-cols-3">
-      <PersonTypeToggle name="carrier-type" />
+      <PersonTypeToggle name="carrier-type" fieldKey="carrier.person_type" />
       <SelectField
         label="Ro‘yxatga olingan davlat"
         options={PERSON_COUNTRIES}
@@ -59,13 +51,7 @@ function TransportTab() {
         <TextField label="Ishlab chiqarilgan yili" placeholder="2026" type="number" fieldKey="transport.year" />
         <TextField label="Tirkama va konteyner raqami" placeholder="—" fieldKey="transport.trailer_plate" />
       </div>
-      <div className="flex items-center gap-2.5 rounded-lg bg-slate-50 p-3">
-        <Checkbox id="no-permit" />
-        <Label htmlFor="no-permit" className="text-[13.5px] font-normal text-slate-600">
-          Tashish uchun ruxsatnoma talab etilmaydi
-        </Label>
-        <Info className="ml-auto size-4 text-cargo-blue" />
-      </div>
+      <CheckboxField label="Tashish uchun ruxsatnoma talab etilmaydi" fieldKey="transport.no_permit" />
     </div>
   );
 }
@@ -88,6 +74,28 @@ function DriverTab() {
   );
 }
 
+function BrokerTab() {
+  const t = useT();
+  const { value: declarant } = useFormField("declarant_type");
+  return (
+    <div className="space-y-4">
+      {declarant !== "broker" && (
+        <p className="rounded-lg bg-slate-50 px-4 py-2.5 text-[13px] text-slate-500">
+          {t("Broker ma’lumotlari deklarant «Broker» bo‘lganda to‘ldiriladi (1-qadam).")}
+        </p>
+      )}
+      <div className="grid gap-5 md:grid-cols-3">
+        <PersonTypeToggle name="broker-type" fieldKey="broker.person_type" />
+        <SelectField label="Ro‘yxatga olingan davlat" options={PERSON_COUNTRIES} fieldKey="broker.country" />
+        <TextField label="STIR" placeholder="STIR raqami" fieldKey="broker.tax_id" />
+        <TextField label="Broker nomi" placeholder="Tashkilot nomi" fieldKey="broker.name" />
+        <TextField label="Telefon raqami" placeholder="+998..." fieldKey="broker.phone" />
+        <TextField label="Elektron pochta" placeholder="email@example.com" fieldKey="broker.email" />
+      </div>
+    </div>
+  );
+}
+
 export function Step2Transport() {
   return (
     <CargoTabs
@@ -95,6 +103,7 @@ export function Step2Transport() {
         { label: "Tashuvchi ma‘lumotlari", content: <CarrierTab /> },
         { label: "Transport to‘g‘risida ma‘lumotlar", content: <TransportTab /> },
         { label: "Haydovchi ma‘lumotlari", content: <DriverTab /> },
+        { label: "Broker ma‘lumotlari", content: <BrokerTab /> },
       ]}
     />
   );

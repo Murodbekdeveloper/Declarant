@@ -11,11 +11,10 @@ yuklaydi → AI rasmni o'qib, **forma maydonlarini avtomatik to'ldiradi**.
 
 ```
 bojxona_ai_loyiha/
-├── backend/          # FastAPI + Gemini AI + PostgreSQL/SQLite
-│   ├── app/          # Python kod
-│   ├── static/       # Demo UI (fallback)
-│   ├── requirements.txt
-│   ├── .env          # API keys + sozlamalar
+├── backend/          # NestJS + Prisma + PostgreSQL + Gemini AI
+│   ├── src/          # TypeScript kod (modullar: upload, documents, forms, telegram, declarations...)
+│   ├── prisma/       # schema.prisma + migratsiyalar
+│   ├── .env          # DATABASE_URL, API keys + sozlamalar (repoga kirmaydi)
 │   └── README.md
 │
 ├── frontend/         # Next.js 16 + Tailwind + shadcn/ui
@@ -36,21 +35,20 @@ bojxona_ai_loyiha/
 
 ## 🚀 Ishga tushirish (zudlik bilan)
 
-### 1. Backend (terminal 1)
+### 1. Backend (terminal 1) — `backend/`
+
+PostgreSQL kerak (`docker compose up -d` — `backend/docker-compose.yml`, yoki o'zingizniki).
 
 ```bash
 cd backend
-
-# Virtualenv yaratish va paketlar o'rnatish
-python3 -m venv .venv
-source .venv/bin/activate    # Linux/Mac
-# YOKI Windows:  .venv\Scripts\activate
-
-pip install -r requirements.txt
-
-# Ishga tushirish (SQLite default, hech qanday DB sozlash kerakmas)
-uvicorn app.main:app --host 127.0.0.1 --port 8765
+npm install
+cp .env.example .env          # DATABASE_URL va GEMINI_API_KEY ni to'ldiring
+npx prisma generate
+npx prisma migrate deploy     # jadvallarni yaratish
+npm run start:dev             # yoki: npm run build && npm run start:prod
 ```
+
+Yoki loyiha ildizidan: `./start_backend.sh` (Windows: `start_backend.bat`).
 
 ✅ Backend ishladi: http://localhost:8765
 📚 API docs: http://localhost:8765/docs
@@ -73,6 +71,9 @@ npm run dev
 ✅ Frontend ishladi: http://localhost:3000
 🎯 Deklaratsiya sahifasi: **http://localhost:3000/declarations/new**
 
+Bo'limlar: `/declarations/create`, `/declarations/sent/{avto|temir-yol|...}`, `/e-arxiv`,
+`/e-kontrakt`, `/yuk-operatsiyalari`, `/tif-ishtirokchilari`.
+
 ---
 
 ## 🎬 Foydalanish
@@ -91,8 +92,8 @@ npm run dev
 
 ## 🔑 API Key sozlash
 
-Backend `.env` faylida 4 ta Gemini API key bor.
-Key #2 yaroqsiz (avtomatik skip), boshqalari ishlaydi.
+Gemini kalitlari `backend/.env` faylida (`GEMINI_API_KEY` + `GEMINI_API_KEYS_BACKUP`).
+Yaroqsiz/limitga urilgan kalitlar avtomatik o'tkazib yuboriladi.
 
 Yangi key olish: https://aistudio.google.com/apikey
 
@@ -100,7 +101,7 @@ Yangi key olish: https://aistudio.google.com/apikey
 # backend/.env
 GEMINI_API_KEY=AIzaSy...your_main_key
 GEMINI_API_KEYS_BACKUP=key2,key3,key4
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.1-pro-preview
 ```
 
 **Free Tier**: 20 req/kun har key uchun. Loyihada **4 ta key + 4 ta model** rotation ishlatadi (avtomatik). Agar barchasi tugasa, pulli planga o'tish kerak (~$0.0025/hujjat).
@@ -109,11 +110,11 @@ GEMINI_MODEL=gemini-2.5-flash
 
 ## 🏗️ Texnik tafsilotlar
 
-### Backend (Python 3.11+)
-- **FastAPI** — REST + WebSocket
-- **Google Gemini 2.5 Flash** — Vision OCR + structured extraction
-- **SQLAlchemy** — SQLite default (PostgreSQL ham qo'llab-quvvatlanadi)
-- **pypdfium2** — PDF → rasm konvertatsiya (pure Python)
+### Backend (`backend/`, Node.js 20+)
+- **NestJS 11** — REST + WebSocket (`/ws/process/{job_id}`), Swagger `/docs`
+- **Prisma 6 + PostgreSQL** — `documents`, `declarations` va `attachments` jadvallari
+- **Google Gemini (@google/genai)** — Vision OCR + structured extraction
+- **pdfjs-dist + @napi-rs/canvas + sharp** — PDF/rasm → JPEG sahifalar
 - **Multi-key rotation** — 429/401 da avtomatik boshqa key'ga o'tadi
 
 ### Frontend (Next.js 16)
@@ -150,13 +151,15 @@ So'ngi test (CMR + Invoice + Passport bilan):
 ### Backend (`backend/.env`)
 ```
 GEMINI_API_KEY=...
-GEMINI_MODEL=gemini-2.5-flash
-DATABASE_URL=sqlite:///./bojxona.db   # yoki postgresql+psycopg2://...
+GEMINI_MODEL=gemini-3.1-pro-preview
+DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/bojxona_db?schema=public
 APP_HOST=0.0.0.0
 APP_PORT=8765
 MAX_FILE_SIZE_MB=20
 MAX_PDF_PAGES=10
 CORS_ORIGINS=http://localhost:3000
+TELEGRAM_BOT_TOKEN=...
+TELEGRAM_CHAT_ID=...
 ```
 
 ### Frontend (`frontend/.env.local`)
@@ -178,7 +181,7 @@ cd frontend && npm install
 
 **3. Mapping juda sekin (90+ sek)**
 - Bu normal — AI rasmlarni ham ko'rib chiqyapti (100% aniqlik uchun)
-- Tezroq kerak bo'lsa `mapping_engine.py` da rasmlarni o'chirish mumkin
+- Tezroq kerak bo'lsa `backend/src/forms/mapping-engine.service.ts` da rasmlarni o'chirish mumkin
 
 **4. CORS xato**
 - `backend/.env` da `CORS_ORIGINS` ga frontend manzilini qo'shing

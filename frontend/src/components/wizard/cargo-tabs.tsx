@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "@/i18n/i18n-provider";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
@@ -8,13 +9,14 @@ export type CargoTab = { label: string; content: React.ReactNode };
 
 export function CargoTabs({ tabs }: { tabs: CargoTab[] }) {
   const [active, setActive] = useState(0);
+  const t = useT();
 
   return (
     <div>
       <div className="flex flex-wrap gap-1 border-b-[3px] border-cargo-blue">
-        {tabs.map((t, i) => (
+        {tabs.map((tab, i) => (
           <button
-            key={t.label}
+            key={tab.label}
             type="button"
             onClick={() => setActive(i)}
             className={cn(
@@ -24,7 +26,7 @@ export function CargoTabs({ tabs }: { tabs: CargoTab[] }) {
                 : "border border-b-0 border-slate-200 text-cargo-blue hover:bg-cargo-blue/5",
             )}
           >
-            {t.label}
+            {t(tab.label)}
           </button>
         ))}
       </div>

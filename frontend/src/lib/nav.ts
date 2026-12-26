@@ -1,3 +1,4 @@
+import { PRIORITY_COUNTRIES } from "@/lib/countries";
 import {
   FileText,
   FolderArchive,
@@ -6,10 +7,6 @@ import {
   FilePlus2,
   Layers,
   Send,
-  Truck,
-  TrainFront,
-  Fuel,
-  ShoppingCart,
   type LucideIcon,
 } from "lucide-react";
 
@@ -75,10 +72,5 @@ export const CUSTOMS_POSTS = [
   { value: "10101", label: "10101 - Yallama chegara posti" },
 ];
 
-export const COUNTRIES = [
-  { value: "156", label: "156 - Xitoy", flag: "🇨🇳" },
-  { value: "860", label: "860 - O‘zbekiston", flag: "🇺🇿" },
-  { value: "643", label: "643 - Rossiya", flag: "🇷🇺" },
-  { value: "398", label: "398 - Qozog‘iston", flag: "🇰🇿" },
-  { value: "417", label: "417 - Qirg‘iziston", flag: "🇰🇬" },
-];
+/** Barcha davlatlar — ko'p ishlatiladiganlari boshida. */
+export const COUNTRIES = PRIORITY_COUNTRIES;

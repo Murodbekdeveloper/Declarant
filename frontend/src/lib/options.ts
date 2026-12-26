@@ -1,11 +1,31 @@
-/** Lookup data used across the declaration wizard. */
+/**
+ * Deklaratsiya wizard'idagi tanlov ro'yxatlari.
+ * Qiymatlar backend schema (backend/src/forms/form-schemas.data.ts) bilan mos bo'lishi kerak —
+ * AI to'ldirgan qiymat shu ro'yxatlardan birortasiga to'g'ri kelsagina Select'da ko'rinadi.
+ */
+import { PRIORITY_COUNTRIES } from "@/lib/countries";
 
-export const PERSON_COUNTRIES = [
-  { value: "417", label: "417 - Qirg‘iziston", flag: "🇰🇬" },
-  { value: "860", label: "860 - O‘zbekiston", flag: "🇺🇿" },
-  { value: "156", label: "156 - Xitoy", flag: "🇨🇳" },
-  { value: "643", label: "643 - Rossiya", flag: "🇷🇺" },
-  { value: "398", label: "398 - Qozog‘iston", flag: "🇰🇿" },
+export const PERSON_COUNTRIES = PRIORITY_COUNTRIES;
+
+export const COUNTRIES_ORIGIN = PRIORITY_COUNTRIES.map((c) => ({ value: c.value, label: c.name, flag: c.flag }));
+
+export const PERSON_TYPES = [
+  { value: "yuridik", label: "Yuridik shaxs" },
+  { value: "jismoniy", label: "Jismoniy shaxs" },
+];
+
+export const DECLARANT_TYPES = [
+  { value: "tashuvchi", label: "Tashuvchi" },
+  { value: "xaydovchi", label: "Haydovchi" },
+  { value: "broker", label: "Broker" },
+];
+
+/** "Yuborilgan deklaratsiyalar" bo'limlari (bo'sh qoldirilsa — transport turidan aniqlanadi). */
+export const DECLARATION_CATEGORIES = [
+  { value: "avto", label: "Avto transport" },
+  { value: "temir-yol", label: "Temir yo‘l transporti" },
+  { value: "energiya", label: "Energiya resurslari" },
+  { value: "e-kommersiya", label: "E-Kommersiya" },
 ];
 
 export const KAFOLAT_TYPES = [
@@ -20,6 +40,9 @@ export const DOC_TYPES = [
   { value: "invoice", label: "Invoys (hisob-faktura)" },
   { value: "packing", label: "Qadoqlash varaqasi" },
   { value: "contract", label: "Shartnoma" },
+  { value: "certificate", label: "Sertifikat" },
+  { value: "origin", label: "Kelib chiqish sertifikati" },
+  { value: "other", label: "Boshqa hujjat" },
 ];
 
 export const CURRENCIES = [
@@ -28,6 +51,14 @@ export const CURRENCIES = [
   { value: "860", label: "UZS" },
   { value: "156", label: "CNY" },
   { value: "643", label: "RUB" },
+  { value: "398", label: "KZT" },
+  { value: "417", label: "KGS" },
+  { value: "949", label: "TRY" },
+  { value: "826", label: "GBP" },
+  { value: "392", label: "JPY" },
+  { value: "410", label: "KRW" },
+  { value: "784", label: "AED" },
+  { value: "756", label: "CHF" },
 ];
 
 export const UNITS = [
@@ -35,149 +66,78 @@ export const UNITS = [
   { value: "166", label: "kg" },
   { value: "006", label: "m" },
   { value: "112", label: "litr" },
+  { value: "168", label: "tonna" },
+  { value: "055", label: "m²" },
+  { value: "113", label: "m³" },
+  { value: "715", label: "juft" },
+  { value: "778", label: "qadoq" },
+  { value: "839", label: "komplekt" },
 ];
 
-export type CargoDocRow = {
-  no: number;
-  code: string;
-  type: string;
-  num: string;
-  date: string;
-};
-
-export const CARGO_DOCS: CargoDocRow[] = [
-  { no: 1, code: "0271", type: "CMR — Xalqaro yuk xati", num: "KG 0045047", date: "03.04.2026" },
-  { no: 2, code: "0380", type: "Invoys", num: "INV-2026-118", date: "02.04.2026" },
-];
-
-export type GoodRow = {
-  no: number;
-  hs: string;
-  name: string;
-  origin: string;
-  unit: string;
-  qty: string;
-  net: string;
-  gross: string;
-  value: string;
-  currency: string;
-};
-
-export const GOODS: GoodRow[] = [
-  {
-    no: 1,
-    hs: "8708299009",
-    name: "Avtomobil ehtiyot qismlari",
-    origin: "🇨🇳 Xitoy",
-    unit: "dona",
-    qty: "1 200",
-    net: "4 800",
-    gross: "5 100",
-    value: "18 400.00",
-    currency: "USD",
-  },
-  {
-    no: 2,
-    hs: "8544429009",
-    name: "Elektr kabellari",
-    origin: "🇨🇳 Xitoy",
-    unit: "kg",
-    qty: "800",
-    net: "2 100",
-    gross: "2 250",
-    value: "6 750.00",
-    currency: "USD",
-  },
-];
-
-export type GenDoc = {
-  code: string;
-  title: string;
-  status: "ready" | "pending";
-};
-
-export const GEN_DOCS: GenDoc[] = [
-  { code: "AT", title: "Tranzit deklaratsiyasi (AT20260229871)", status: "ready" },
-  { code: "TIR", title: "TIR Carnet ilovasi", status: "ready" },
-  { code: "DV", title: "Bojxona qiymati to‘g‘risida ma’lumot (DTS)", status: "pending" },
-  { code: "QR", title: "QR-kodli kuzatuv varaqasi", status: "ready" },
-];
-
-/* ===== Step 3 (Yuk) lookups ===== */
+/* ===== Step 3 (Yuk) ===== */
 export const DELIVERY_TERMS = [
-  { value: "CIP", label: "CIP - Tashish va sug‘urta to‘langan ... gacha" },
-  { value: "CIF", label: "CIF - Qiymat, sug‘urta va navlon" },
-  { value: "FOB", label: "FOB - Bortga yetkazib berish" },
   { value: "EXW", label: "EXW - Korxonadan" },
+  { value: "FCA", label: "FCA - Tashuvchiga topshirish" },
+  { value: "FAS", label: "FAS - Kema bortiga qadar" },
+  { value: "FOB", label: "FOB - Bortga yetkazib berish" },
+  { value: "CFR", label: "CFR - Qiymat va navlon" },
+  { value: "CIF", label: "CIF - Qiymat, sug‘urta va navlon" },
+  { value: "CPT", label: "CPT - Tashish ... gacha to‘langan" },
+  { value: "CIP", label: "CIP - Tashish va sug‘urta to‘langan ... gacha" },
   { value: "DAP", label: "DAP - Joyiga yetkazib berish" },
+  { value: "DPU", label: "DPU - Tushirilgan holda yetkazib berish" },
+  { value: "DDP", label: "DDP - Boj to‘langan holda yetkazib berish" },
 ];
 
-export const SENDERS = [
-  { value: "ningbo", label: "- NINGBO AUX IMP.& EXP CO LTD" },
-  { value: "huawei", label: "- HUAWEI TECH CO LTD" },
-];
-
-export const RECEIVERS = [
-  { value: "207120093", label: "207120093 - ELECTROMAX XK" },
-  { value: "301445120", label: "301445120 - GLOBAL TRADE MCHJ" },
-];
-
+/** Manzil bojxona postlari (namunaviy ro'yxat — rasmiy tasniflagich bilan almashtiriladi). */
 export const DEST_POSTS = [
   { value: "26002", label: "26002 - Toshkent-tovar TIF" },
   { value: "26015", label: "26015 - Toshkent “Avtoyuk” posti" },
+  { value: "03002", label: "03002 - Do‘stlik chegara posti (Andijan)" },
+  { value: "10101", label: "10101 - Yallama chegara posti" },
 ];
 
-export const WAREHOUSES = [{ value: "1", label: "Toshkent BVO-1" }];
+/** Vaqtincha saqlash omborlari (namunaviy ro'yxat). */
+export const WAREHOUSES = [
+  { value: "1", label: "Toshkent BVO-1" },
+  { value: "2", label: "Toshkent BVO-2" },
+  { value: "3", label: "Andijon BVO" },
+];
 
 export const TOVAR_TOIFA = [
   { value: "tech", label: "Texnologik" },
   { value: "consumer", label: "Iste’mol mollari" },
   { value: "raw", label: "Xom ashyo" },
+  { value: "food", label: "Oziq-ovqat" },
+  { value: "equipment", label: "Uskuna va jihozlar" },
 ];
 
 export const TOVAR_GURUH = [
   { value: "cooling", label: "Havoni sovutish" },
   { value: "electronics", label: "Elektronika" },
+  { value: "auto_parts", label: "Avtomobil ehtiyot qismlari" },
+  { value: "textile", label: "To‘qimachilik" },
+  { value: "construction", label: "Qurilish materiallari" },
+  { value: "other", label: "Boshqa" },
 ];
 
 export const PACK_TYPES = [
   { value: "CT", label: "Karton quti" },
   { value: "PX", label: "Palet" },
   { value: "BG", label: "Qop" },
+  { value: "CR", label: "Yashik" },
+  { value: "BX", label: "Quti" },
+  { value: "NE", label: "Qadoqlanmagan" },
 ];
 
-export type Step3Good = {
-  no: number;
-  hs: string;
-  toifa: string;
-  guruh: string;
-  brand: string;
-  name: string;
-  currency: string;
-};
+/** Valyuta kodi ("840") yoki harf kodi ("USD") → harf kodi. */
+export function currencyCode(v?: string | null): string {
+  if (!v) return "";
+  return CURRENCIES.find((c) => c.value === v || c.label === v)?.label ?? v;
+}
 
-export const STEP3_GOODS: Step3Good[] = [
-  {
-    no: 1,
-    hs: "841510",
-    toifa: "Технологик",
-    guruh: "Хавони совутиш",
-    brand: 'КОНДИЦИОНЕР "AUX"',
-    name: 'КОНДИЦИОНЕР "AUX"',
-    currency: "USD",
-  },
-];
-
-export const FX_RATES = [
-  { code: "USD", flag: "🇺🇸", rate: "12149.84", change: "+7.74", up: true },
-  { code: "EUR", flag: "🇪🇺", rate: "14003.91", change: "-76.07", up: false },
-  { code: "RUB", flag: "🇷🇺", rate: "151.1", change: "+0.57", up: true },
-];
-
-export const COUNTRIES_ORIGIN = [
-  { value: "156", label: "Xitoy", flag: "🇨🇳" },
-  { value: "860", label: "O‘zbekiston", flag: "🇺🇿" },
-  { value: "643", label: "Rossiya", flag: "🇷🇺" },
-  { value: "276", label: "Germaniya", flag: "🇩🇪" },
-  { value: "792", label: "Turkiya", flag: "🇹🇷" },
-];
+/** Ro'yxatdan qiymat → nom. */
+export function optionLabel(list: { value: string; label: string }[], v?: string | null): string {
+  if (!v) return "";
+  return list.find((o) => o.value === v)?.label ?? v;
+}
